@@ -2,8 +2,9 @@
  * 3D Blender-Style Bumblebee Hologram Projectors
  * - Shared sculpted 3D Bumblebee factory (amber/charcoal fuzzy stripes, glossy eyes,
  *   curved antennae, articulated legs, fluttering veined wings, dorsal emitter lens)
- * - 1) window.MainBeeHoloDeck: Embedded right inside the main-page Projects folder,
- *      hovering below and projecting the active row's 3 projects rotating around on top.
+ * - 1) window.MainBeeHoloDeck: Embedded in the main-page Projects section over a merged
+ *      light-UI backdrop, scaling responsively for mobile & desktop and orbiting ALL
+ *      filtered projects (up to 12) in a 3D ring above the bee.
  * - 2) window.BeeHoloStage: Flies out from the right-side drawer when a book opens,
  *      projecting 3 rotating detail/screenshot hologram views of that book.
  */
@@ -14,7 +15,7 @@
   if (typeof THREE === 'undefined') return;
 
   // ---------------------------------------------------------------------------
-  // Shared Procedural PBR Textures (Created Once & Reused Across Stages)
+  // Shared Procedural PBR Textures
   // ---------------------------------------------------------------------------
 
   function createBeeStripeTexture() {
@@ -58,13 +59,13 @@
     const ctx = canvas.getContext('2d');
 
     const g = ctx.createRadialGradient(50, 128, 10, 130, 128, 140);
-    g.addColorStop(0, 'rgba(224, 247, 255, 0.85)');
-    g.addColorStop(0.55, 'rgba(186, 230, 253, 0.45)');
-    g.addColorStop(1, 'rgba(165, 243, 252, 0.16)');
+    g.addColorStop(0, 'rgba(224, 247, 255, 0.88)');
+    g.addColorStop(0.55, 'rgba(186, 230, 253, 0.5)');
+    g.addColorStop(1, 'rgba(125, 211, 252, 0.18)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
     ctx.lineWidth = 2.2;
     [
       [10, 128, 140, 75, 240, 95],
@@ -83,24 +84,31 @@
     return tex;
   }
 
-  function createBeeBeamTexture() {
+  function createBeeBeamTexture(lightBackdropMode) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
 
     const g = ctx.createLinearGradient(0, 256, 0, 0);
-    g.addColorStop(0.0, 'rgba(165, 243, 252, 0.95)');
-    g.addColorStop(0.25, 'rgba(56, 189, 248, 0.55)');
-    g.addColorStop(0.75, 'rgba(129, 140, 248, 0.18)');
-    g.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+    if (lightBackdropMode) {
+      g.addColorStop(0.0, 'rgba(14, 165, 233, 0.72)');
+      g.addColorStop(0.32, 'rgba(56, 189, 248, 0.36)');
+      g.addColorStop(0.75, 'rgba(139, 92, 246, 0.14)');
+      g.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+    } else {
+      g.addColorStop(0.0, 'rgba(165, 243, 252, 0.95)');
+      g.addColorStop(0.25, 'rgba(56, 189, 248, 0.55)');
+      g.addColorStop(0.75, 'rgba(129, 140, 248, 0.18)');
+      g.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+    }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
 
     for (let i = 0; i < 28; i++) {
       const x = (i / 28) * 256;
       const rg = ctx.createLinearGradient(x, 256, x, 0);
-      rg.addColorStop(0, 'rgba(224, 247, 255, 0.34)');
+      rg.addColorStop(0, lightBackdropMode ? 'rgba(2, 132, 199, 0.32)' : 'rgba(224, 247, 255, 0.34)');
       rg.addColorStop(0.8, 'rgba(56, 189, 248, 0.05)');
       rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = rg;
@@ -114,7 +122,8 @@
 
   const sharedStripeTex = createBeeStripeTexture();
   const sharedWingTex = createWingTexture();
-  const sharedBeamTex = createBeeBeamTexture();
+  const sharedBeamTexDark = createBeeBeamTexture(false);
+  const sharedBeamTexLight = createBeeBeamTexture(true);
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -172,7 +181,7 @@
   }
 
   /**
-   * Builds a studio-lit 3D Bumblebee + upward cyan hologram beam + orbiting slides rig.
+   * Builds a studio-lit 3D Bumblebee + upward hologram beam + orbiting slides rig.
    */
   function buildBumblebeeHoloActor(scene, opts) {
     const cfg = Object.assign(
@@ -187,22 +196,23 @@
         slideHeight: 1.1,
         slideRadius: 1.56,
         slideCount: 3,
-        beeHeroYaw: 0.34
+        beeHeroYaw: 0.34,
+        lightBackdropMode: false
       },
       opts || {}
     );
 
-    scene.add(new THREE.HemisphereLight('#fffbeb', '#334155', 0.98));
+    scene.add(new THREE.HemisphereLight('#fffbeb', cfg.lightBackdropMode ? '#94a3b8' : '#334155', cfg.lightBackdropMode ? 1.15 : 0.98));
 
     const keyLight = new THREE.DirectionalLight('#fff7ed', 1.28);
     keyLight.position.set(4, 6, 5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#38bdf8', 0.95);
+    const rimLight = new THREE.DirectionalLight('#38bdf8', 0.9);
     rimLight.position.set(-5, 3, -3);
     scene.add(rimLight);
 
-    const holoBounce = new THREE.PointLight('#22d3ee', 1.45, 9);
+    const holoBounce = new THREE.PointLight('#22d3ee', 1.35, 9);
     holoBounce.position.set(0, 0.5, 0.6);
     scene.add(holoBounce);
 
@@ -319,9 +329,9 @@
 
     const wingMat = new THREE.MeshStandardMaterial({
       map: sharedWingTex,
-      color: '#e0f7ff',
+      color: cfg.lightBackdropMode ? '#bae6fd' : '#e0f7ff',
       transparent: true,
-      opacity: 0.72,
+      opacity: cfg.lightBackdropMode ? 0.68 : 0.72,
       roughness: 0.15,
       metalness: 0.1,
       side: THREE.DoubleSide,
@@ -362,29 +372,29 @@
     beeFlyGroup.add(holoProjectionGroup);
 
     const holoConeMat = new THREE.MeshBasicMaterial({
-      map: sharedBeamTex,
-      color: '#38bdf8',
+      map: cfg.lightBackdropMode ? sharedBeamTexLight : sharedBeamTexDark,
+      color: cfg.lightBackdropMode ? '#0ea5e9' : '#38bdf8',
       transparent: true,
-      opacity: 0.48,
-      blending: THREE.AdditiveBlending,
+      opacity: cfg.lightBackdropMode ? 0.44 : 0.48,
+      blending: cfg.lightBackdropMode ? THREE.NormalBlending : THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       depthWrite: false
     });
     const holoCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(cfg.coneTopRadius, cfg.coneBottomRadius, cfg.coneHeight, 40, 1, true),
+      new THREE.CylinderGeometry(cfg.coneTopRadius, cfg.coneBottomRadius, cfg.coneHeight, 44, 1, true),
       holoConeMat
     );
     holoCone.position.y = cfg.coneHeight * 0.5;
     holoProjectionGroup.add(holoCone);
 
     const holoRingMat = new THREE.MeshBasicMaterial({
-      color: '#67e8f9',
+      color: cfg.lightBackdropMode ? '#0284c7' : '#67e8f9',
       transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
+      opacity: cfg.lightBackdropMode ? 0.55 : 0.72,
+      blending: cfg.lightBackdropMode ? THREE.NormalBlending : THREE.AdditiveBlending,
       depthWrite: false
     });
-    const holoOrbitRing = new THREE.Mesh(new THREE.TorusGeometry(cfg.ringRadius, 0.016, 8, 72), holoRingMat);
+    const holoOrbitRing = new THREE.Mesh(new THREE.TorusGeometry(cfg.ringRadius, 0.018, 10, 84), holoRingMat);
     holoOrbitRing.rotation.x = Math.PI / 2;
     holoOrbitRing.position.y = cfg.ringY;
     holoProjectionGroup.add(holoOrbitRing);
@@ -400,11 +410,12 @@
       const mat = new THREE.MeshBasicMaterial({
         color: '#ffffff',
         transparent: true,
-        opacity: 0.96,
+        alphaTest: cfg.lightBackdropMode ? 0.1 : 0,
+        opacity: 0.98,
         side: THREE.DoubleSide
       });
       const mesh = new THREE.Mesh(slideGeo, mat);
-      mesh.userData = { index: i, bookId: null, bookTitle: '' };
+      mesh.userData = { index: i, book: null };
       carouselGroup.add(mesh);
       slideMeshes.push(mesh);
     }
@@ -415,6 +426,7 @@
       leftWingPivot,
       rightWingPivot,
       holoProjectionGroup,
+      holoCone,
       holoConeMat,
       holoOrbitRing,
       carouselGroup,
@@ -602,7 +614,7 @@
     return tex;
   }
 
-  // Builds & caches a rich project card hologram texture for the main-page Bee Carousel
+  // Builds & caches a rounded holographic card for the full-circle Main Bee Carousel
   const mainCardTextureCache = new Map();
 
   function getMainProjectHoloTexture(book) {
@@ -616,13 +628,19 @@
     const ctx = canvas.getContext('2d');
 
     const drawCard = (loadedImg) => {
+      ctx.clearRect(0, 0, 640, 410);
+
+      // Clip entire card to rounded corners so edges blend transparently
+      ctx.save();
+      roundRect(ctx, 4, 4, 632, 402, 24);
+      ctx.clip();
+
       const bg = ctx.createLinearGradient(0, 0, 640, 410);
-      bg.addColorStop(0, '#091122');
+      bg.addColorStop(0, '#0f172a');
       bg.addColorStop(1, book.coverBg || '#191834');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 640, 410);
 
-      // Visual area (screenshot if real build, otherwise stylized holographic blueprint)
       const imgPad = 18;
       const imgW = 640 - imgPad * 2;
       const imgH = 224;
@@ -640,9 +658,9 @@
         ctx.drawImage(loadedImg, dx, dy, dw, dh);
 
         const scrim = ctx.createLinearGradient(0, imgPad, 0, imgPad + imgH);
-        scrim.addColorStop(0, 'rgba(9, 13, 28, 0.55)');
-        scrim.addColorStop(0.5, 'rgba(9, 13, 28, 0.14)');
-        scrim.addColorStop(1, 'rgba(9, 13, 28, 0.85)');
+        scrim.addColorStop(0, 'rgba(9, 13, 28, 0.52)');
+        scrim.addColorStop(0.55, 'rgba(9, 13, 28, 0.14)');
+        scrim.addColorStop(1, 'rgba(9, 13, 28, 0.84)');
         ctx.fillStyle = scrim;
         ctx.fillRect(imgPad, imgPad, imgW, imgH);
       } else {
@@ -652,8 +670,7 @@
         ctx.fillStyle = cardGrad;
         ctx.fillRect(imgPad, imgPad, imgW, imgH);
 
-        // Subtle cyan wireframe + orbit motif inside artwork window
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.16)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.18)';
         ctx.lineWidth = 1.2;
         for (let gx = imgPad; gx <= imgPad + imgW; gx += 36) {
           ctx.beginPath();
@@ -669,11 +686,11 @@
         }
 
         ctx.strokeStyle = book.coverAccent || '#c5ee37';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(320, 146, 52, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.78)';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.ellipse(320, 146, 86, 26, -0.22, 0, Math.PI * 2);
@@ -686,7 +703,6 @@
       }
       ctx.restore();
 
-      // Top overlay badges inside frame
       ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       roundRect(ctx, 32, 32, 168, 30, 15);
       ctx.fill();
@@ -702,13 +718,6 @@
       ctx.fillStyle = '#18122c';
       ctx.fillText((book.shelfLabel || 'SLOT').toUpperCase(), 539, 47);
 
-      // Scanlines
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
-      for (let y = 0; y < 410; y += 6) {
-        ctx.fillRect(0, y, 640, 2);
-      }
-
-      // Lower Project Metadata Panel
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
@@ -719,7 +728,6 @@
       ctx.font = '500 16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText((book.subtitle || '').slice(0, 48), 24, 312);
 
-      // Stack pills + Open Book HUD pill
       let px = 24;
       (book.stack || []).slice(0, 3).forEach((s) => {
         ctx.font = '600 12.5px "JetBrains Mono", monospace';
@@ -747,10 +755,11 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('OPEN BOOK ↗', 543, 352);
 
-      // Glowing cyan holographic border + corner ticks
+      ctx.restore();
+
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 4;
-      roundRect(ctx, 4, 4, 632, 402, 22);
+      roundRect(ctx, 5, 5, 630, 400, 23);
       ctx.stroke();
     };
 
@@ -773,12 +782,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 1) MAIN-PAGE 3D BEE HOLOGRAM CAROUSEL (Projects Section Active Row)
+  // 1) MAIN-PAGE 3D BEE HOLOGRAM CAROUSEL (All Projects Orbiting Above Bee)
   // ---------------------------------------------------------------------------
 
+  const MAX_ORBIT_PROJECTS = 12;
   let mainDeckState = null;
 
-  function initMainBeeHoloDeck(canvasEl, onSelectBook, onHoverBook) {
+  function initMainBeeHoloDeck(canvasEl, onSelectBook, onHoverBook, onFrontBookChange) {
     destroyMainBeeHoloDeck();
     if (!canvasEl) return;
 
@@ -792,28 +802,25 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.14;
+    renderer.toneMappingExposure = 1.12;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
-    camera.position.set(0, 0.55, 8.1);
-    camera.lookAt(0, 0.48, 0);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
 
     const rig = buildBumblebeeHoloActor(scene, {
-      coneTopRadius: 2.85,
+      coneTopRadius: 3.85,
       coneBottomRadius: 0.18,
-      coneHeight: 1.95,
-      ringRadius: 2.25,
-      ringY: 1.75,
-      carouselY: 1.92,
-      slideWidth: 2.06,
-      slideHeight: 1.32,
-      slideRadius: 2.05,
-      slideCount: 3,
-      beeHeroYaw: 0.24
+      coneHeight: 2.35,
+      ringRadius: 3.35,
+      ringY: 2.1,
+      carouselY: 2.32,
+      slideWidth: 1.56,
+      slideHeight: 1.02,
+      slideRadius: 3.55,
+      slideCount: MAX_ORBIT_PROJECTS,
+      beeHeroYaw: 0.24,
+      lightBackdropMode: true
     });
-
-    rig.beeFlyGroup.position.set(0, -1.02, 0);
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-99, -99);
@@ -821,27 +828,98 @@
 
     let activeBooks = [];
     let carouselAngle = 0;
+    let targetAngleOverride = null;
+    let manualPaused = false;
     let hoveredSlideIdx = -1;
+    let lastFrontBookId = null;
     let beeBoostTimer = 0;
     let isPausedForDrawer = false;
     let isDestroyed = false;
     let rafId = null;
 
-    function handleResize() {
-      if (isDestroyed || !wrapEl) return;
+    // Responsive framing parameters (computed in handleResize for mobile & desktop)
+    let beeScale = 1;
+    let beeBaseY = -1.24;
+    let ringRadiusX = 3.55;
+    let ringRadiusZ = 2.45;
+    let dragStartX = null;
+    let dragMoved = false;
+
+    function updateResponsiveMetrics() {
+      if (!wrapEl) return;
       const w = wrapEl.clientWidth;
       const h = wrapEl.clientHeight;
       if (!w || !h) return;
-      camera.aspect = w / h;
+
+      const aspect = w / h;
+      const count = Math.max(1, activeBooks.length);
+      const wideRing = count > 4;
+
+      if (w < 640) {
+        // Mobile phone: smaller proportional bee + pulled-back camera so entire ring fits
+        beeScale = 0.62;
+        beeBaseY = -1.08;
+        camera.fov = 44;
+        camera.position.set(0, 0.72, wideRing ? 10.6 : 8.6);
+        camera.lookAt(0, 0.62, 0);
+        const fitRatio = Math.max(0.68, Math.min(0.92, aspect * 0.86));
+        ringRadiusX = (wideRing ? 3.15 : 2.05) * fitRatio;
+        ringRadiusZ = (wideRing ? 2.2 : 1.45) * fitRatio;
+      } else if (w < 1024) {
+        // Tablet: medium bee + comfortable ring width
+        beeScale = 0.82;
+        beeBaseY = -1.16;
+        camera.fov = 40;
+        camera.position.set(0, 0.74, wideRing ? 9.4 : 8.1);
+        camera.lookAt(0, 0.62, 0);
+        ringRadiusX = wideRing ? 3.25 : 2.15;
+        ringRadiusZ = wideRing ? 2.25 : 1.55;
+      } else {
+        // Desktop wide showcase
+        beeScale = 1.0;
+        beeBaseY = -1.24;
+        camera.fov = 38;
+        camera.position.set(0, 0.78, wideRing ? 8.65 : 7.65);
+        camera.lookAt(0, 0.64, 0);
+        ringRadiusX = wideRing ? 3.55 : 2.25;
+        ringRadiusZ = wideRing ? 2.45 : 1.58;
+      }
+
+      rig.beeBody.scale.setScalar(beeScale);
+      rig.holoProjectionGroup.position.set(0, 0.65 * beeScale, 0.12 * beeScale);
+      const coneScaleX = wideRing ? ringRadiusX / 3.55 : 0.68;
+      const coneScaleY = wideRing ? 1.0 : 0.9;
+      rig.holoCone.scale.set(coneScaleX, coneScaleY, coneScaleX);
+      rig.holoOrbitRing.scale.set(coneScaleX, coneScaleX, 1);
+
+      const cardScale = count > 4 ? (w < 640 ? 0.92 : 1.0) : 1.24;
+      rig.slideMeshes.forEach((m) => {
+        m.userData.baseCardScale = cardScale;
+      });
+
+      camera.aspect = aspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     }
 
-    const ro = new ResizeObserver(handleResize);
+    const ro = new ResizeObserver(updateResponsiveMetrics);
     if (wrapEl) ro.observe(wrapEl);
-    handleResize();
+    updateResponsiveMetrics();
+
+    function onPointerDown(e) {
+      dragStartX = e.clientX;
+      dragMoved = false;
+    }
 
     function onPointerMove(e) {
+      if (dragStartX !== null && e.buttons === 1) {
+        const dx = e.clientX - dragStartX;
+        if (Math.abs(dx) > 4) dragMoved = true;
+        dragStartX = e.clientX;
+        carouselAngle += dx * 0.008;
+        targetAngleOverride = null;
+      }
+
       const rect = canvasEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       pointer.set(
@@ -861,17 +939,26 @@
       } else {
         if (hoveredSlideIdx !== -1 && onHoverBook) onHoverBook(null);
         hoveredSlideIdx = -1;
-        canvasEl.style.cursor = 'default';
+        canvasEl.style.cursor = dragStartX !== null && e.buttons === 1 ? 'grabbing' : 'grab';
       }
     }
 
+    function onPointerUp() {
+      dragStartX = null;
+    }
+
     function onPointerLeave() {
+      dragStartX = null;
       if (hoveredSlideIdx !== -1 && onHoverBook) onHoverBook(null);
       hoveredSlideIdx = -1;
-      canvasEl.style.cursor = 'default';
+      canvasEl.style.cursor = 'grab';
     }
 
     function onClick(e) {
+      if (dragMoved) {
+        dragMoved = false;
+        return;
+      }
       const rect = canvasEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       pointer.set(
@@ -886,19 +973,23 @@
         if (book && onSelectBook) onSelectBook(book.id);
         return;
       }
-      // Playful bee pulse if user clicks the bee itself
       const beeHits = raycaster.intersectObject(rig.beeBody, true);
       if (beeHits.length > 0) {
         beeBoostTimer = 0.65;
       }
     }
 
+    canvasEl.addEventListener('pointerdown', onPointerDown);
     canvasEl.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
     canvasEl.addEventListener('pointerleave', onPointerLeave);
     canvasEl.addEventListener('click', onClick);
 
     function setProjects(books) {
-      activeBooks = Array.isArray(books) ? books.slice(0, 3) : [];
+      activeBooks = Array.isArray(books) ? books.slice(0, MAX_ORBIT_PROJECTS) : [];
+      carouselAngle = 0;
+      targetAngleOverride = null;
+      lastFrontBookId = null;
       beeBoostTimer = 0.45;
       rig.slideMeshes.forEach((mesh, idx) => {
         const b = activeBooks[idx];
@@ -912,6 +1003,19 @@
         mesh.material.map = getMainProjectHoloTexture(b);
         mesh.material.needsUpdate = true;
       });
+      updateResponsiveMetrics();
+    }
+
+    function stepRing(dir) {
+      const count = Math.max(1, activeBooks.length);
+      const stepRad = (Math.PI * 2) / count;
+      const base = targetAngleOverride !== null ? targetAngleOverride : carouselAngle;
+      targetAngleOverride = base + dir * stepRad;
+    }
+
+    function togglePause() {
+      manualPaused = !manualPaused;
+      return manualPaused;
     }
 
     function animate() {
@@ -928,36 +1032,61 @@
       rig.leftWingPivot.rotation.z = 0.25 + flap;
       rig.rightWingPivot.rotation.z = -0.25 - flap;
 
-      // Smooth gentle figure-8 hover centered at bottom of stage
       rig.beeFlyGroup.position.set(
-        Math.sin(elapsed * 1.3) * 0.14,
-        -1.02 + Math.sin(elapsed * 2.2) * 0.08 + (beeBoostTimer > 0 ? Math.sin(beeBoostTimer * Math.PI * 3) * 0.08 : 0),
+        Math.sin(elapsed * 1.25) * 0.14 * beeScale,
+        beeBaseY + (Math.sin(elapsed * 2.15) * 0.08 + (beeBoostTimer > 0 ? Math.sin(beeBoostTimer * Math.PI * 3) * 0.08 : 0)) * beeScale,
         0
       );
-      rig.beeBody.rotation.z = Math.cos(elapsed * 1.3) * 0.05;
-      rig.beeBody.rotation.x = Math.sin(elapsed * 2.2) * 0.04;
+      rig.beeBody.rotation.z = Math.cos(elapsed * 1.25) * 0.05;
+      rig.beeBody.rotation.x = Math.sin(elapsed * 2.15) * 0.04;
 
-      const spinSpeed = hoveredSlideIdx >= 0 ? 0.08 : 0.44;
-      carouselAngle += dt * spinSpeed;
-      rig.holoOrbitRing.rotation.z += dt * 0.85;
-      rig.holoConeMat.opacity = 0.42 + Math.sin(elapsed * 3.8) * 0.05;
+      if (targetAngleOverride !== null) {
+        carouselAngle += (targetAngleOverride - carouselAngle) * Math.min(1, dt * 6.5);
+        if (Math.abs(targetAngleOverride - carouselAngle) < 0.008) {
+          carouselAngle = targetAngleOverride;
+          targetAngleOverride = null;
+        }
+      } else if (!manualPaused && dragStartX === null) {
+        const spinSpeed = hoveredSlideIdx >= 0 ? 0.05 : 0.28;
+        carouselAngle += dt * spinSpeed;
+      }
+
+      rig.holoOrbitRing.rotation.z += dt * 0.72;
+      rig.holoConeMat.opacity = 0.4 + Math.sin(elapsed * 3.6) * 0.05;
 
       const count = Math.max(1, activeBooks.length);
+      let frontIdx = 0;
+      let maxCos = -9;
+
       rig.slideMeshes.forEach((mesh, i) => {
         if (!mesh.visible) return;
         const a = (i / count) * Math.PI * 2 + carouselAngle;
-        const bob = Math.sin(elapsed * 2.0 + i * 2.1) * 0.07;
-        mesh.position.set(
-          Math.sin(a) * rig.slideRadius,
-          bob,
-          Math.cos(a) * rig.slideRadius * 0.56
-        );
-        mesh.rotation.y = Math.sin(a) * 0.22;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        if (cosA > maxCos) {
+          maxCos = cosA;
+          frontIdx = i;
+        }
+
+        const arcLift = -cosA * 0.14 + Math.sin(elapsed * 1.9 + i * 1.7) * 0.05;
+        mesh.position.set(sinA * ringRadiusX, arcLift, cosA * ringRadiusZ);
+        mesh.rotation.y = sinA * 0.24;
+
         const isHovered = i === hoveredSlideIdx;
-        const depthScale = (0.76 + (Math.cos(a) + 1) * 0.18) * (isHovered ? 1.08 : 1);
+        const baseCard = mesh.userData.baseCardScale || 1;
+        const depthScale = baseCard * (0.64 + (cosA + 1) * 0.22) * (isHovered ? 1.09 : 1);
         mesh.scale.set(depthScale, depthScale, 1);
-        mesh.material.opacity = isHovered ? 1 : 0.68 + (Math.cos(a) + 1) * 0.16;
+        mesh.material.opacity = isHovered ? 1 : 0.54 + (cosA + 1) * 0.23;
+        mesh.renderOrder = Math.round((cosA + 1) * 100);
       });
+
+      const frontBook = activeBooks[frontIdx];
+      if (frontBook && frontBook.id !== lastFrontBookId) {
+        lastFrontBookId = frontBook.id;
+        if (onFrontBookChange) {
+          onFrontBookChange(frontBook, frontIdx, activeBooks.length);
+        }
+      }
 
       renderer.render(scene, camera);
     }
@@ -966,6 +1095,9 @@
 
     mainDeckState = {
       setProjects,
+      stepRing,
+      togglePause,
+      getFrontBook: () => activeBooks.find((b) => b.id === lastFrontBookId) || activeBooks[0] || null,
       pause: () => {
         isPausedForDrawer = true;
       },
@@ -976,7 +1108,9 @@
         isDestroyed = true;
         if (rafId) cancelAnimationFrame(rafId);
         ro.disconnect();
+        canvasEl.removeEventListener('pointerdown', onPointerDown);
         canvasEl.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
         canvasEl.removeEventListener('pointerleave', onPointerLeave);
         canvasEl.removeEventListener('click', onClick);
         renderer.dispose();
@@ -996,6 +1130,11 @@
     setProjects: (books) => {
       if (mainDeckState) mainDeckState.setProjects(books);
     },
+    stepRing: (dir) => {
+      if (mainDeckState) mainDeckState.stepRing(dir);
+    },
+    togglePause: () => (mainDeckState ? mainDeckState.togglePause() : false),
+    getFrontBook: () => (mainDeckState ? mainDeckState.getFrontBook() : null),
     destroy: destroyMainBeeHoloDeck
   };
 
@@ -1034,7 +1173,8 @@
     slideHeight: 1.1,
     slideRadius: 1.56,
     slideCount: 3,
-    beeHeroYaw: 0.34
+    beeHeroYaw: 0.34,
+    lightBackdropMode: false
   });
 
   let isOpen = false;

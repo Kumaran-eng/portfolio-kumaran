@@ -29,21 +29,7 @@
   let activeDock = 'books';
   let activeCategory = 'All';
   let selectedBookId = null;
-  let activeDeckIndex = 0;
-  let totalDecks = 0;
-  let deckScrollHandler = null;
-  let deckWheelHandler = null;
-  let lastDeckChangeTime = 0;
-  let lockUntil = 0;
-  let gestureArmed = true;
-  let wheelIdleTimer = null;
-  let dwellTimerId = null;
-  let countdownIntervalId = null;
   let toastTimerId = null;
-  let isProgrammaticScroll = false;
-  let arenaCompletedDownward = false;
-  const DECK_DWELL_MS = 1000;
-  const WHEEL_SILENCE_MS = 260;
 
   const gentleToastEl = document.getElementById('gentleScrollToast');
   function showGentleScrollToast(subText) {
@@ -181,26 +167,6 @@
   }
 
   function cleanupDeckHandlers() {
-    if (deckScrollHandler) {
-      window.removeEventListener('scroll', deckScrollHandler);
-      deckScrollHandler = null;
-    }
-    if (deckWheelHandler) {
-      window.removeEventListener('wheel', deckWheelHandler);
-      deckWheelHandler = null;
-    }
-    if (dwellTimerId) {
-      clearTimeout(dwellTimerId);
-      dwellTimerId = null;
-    }
-    if (wheelIdleTimer) {
-      clearTimeout(wheelIdleTimer);
-      wheelIdleTimer = null;
-    }
-    if (countdownIntervalId) {
-      clearInterval(countdownIntervalId);
-      countdownIntervalId = null;
-    }
     if (window.MainBeeHoloDeck) {
       window.MainBeeHoloDeck.destroy();
     }
@@ -219,172 +185,80 @@
       filterCountEl.textContent = `${filtered.length} OF ${DATA.books.length} PROJECTS`;
     }
 
-    // Group into decks of 3 projects each (Row 1 = Deck 1, Row 2 = Deck 2, etc.)
-    const decks = [];
-    for (let i = 0; i < filtered.length; i += 3) {
-      decks.push(filtered.slice(i, i + 3));
-    }
-    totalDecks = decks.length;
-    if (activeDeckIndex >= totalDecks) activeDeckIndex = 0;
-
-    const buildCardHtml = (b) => {
-      const hasPhoto = b.images && b.images.length > 0;
-      const topStyle = hasPhoto
-        ? `background-image: url('${b.images[0].src}');`
-        : `background: linear-gradient(135deg, ${b.coverBg} 0%, ${b.spineColor} 100%);`;
-      const stackHtml = (b.stack || [])
-        .slice(0, 3)
-        .map((s) => `<span>${s}</span>`)
-        .join('');
-      return `
-        <article class="book-card ${b.id === selectedBookId ? 'selected' : ''}" data-book-id="${b.id}">
-          <div class="book-card-top ${hasPhoto ? 'has-photo' : ''}" style="${topStyle} color: #fff;">
-            <div class="book-card-top-row">
-              <span class="book-card-cat">${b.category}</span>
-              <span class="book-card-shelf">${b.shelfLabel}</span>
-            </div>
-            <div style="font-family:var(--ep-mono);font-size:10.5px;opacity:0.9;">
-              ${b.status.toUpperCase()} · ${b.year}
-            </div>
-          </div>
-          <div class="book-card-body">
-            <h3 class="book-card-title">${b.title}</h3>
-            <div class="book-card-sub">${b.subtitle}</div>
-            <div class="book-card-stack">${stackHtml}</div>
-            <button type="button" class="book-card-btn">
-              Open Project Book
-              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M3 11 L11 3"></path><path d="M5 3 H11 V9"></path></svg>
-            </button>
-          </div>
-        </article>`;
-    };
-
-    const pad2 = (n) => String(n).padStart(2, '0');
-
-    const jumpPillsHtml = decks
-      .map((dk, idx) => {
-        const startNum = idx * 3 + 1;
-        const endNum = idx * 3 + dk.length;
-        return `<span class="deck-jump-pill ${idx === activeDeckIndex ? 'active' : ''}" data-deck-jump="${idx}">Row ${pad2(idx + 1)} (${startNum}–${endNum})</span>`;
-      })
-      .join('');
-
-    const sideDotsHtml = decks
-      .map(
-        (_, idx) =>
-          `<span class="side-ind-dot ${idx === activeDeckIndex ? 'active' : ''}" data-side-dot="${idx}">${pad2(idx + 1)}</span>`
-      )
-      .join('');
-
-    const panelsHtml = decks
-      .map((dk, idx) => {
-        const startNum = idx * 3 + 1;
-        const endNum = idx * 3 + dk.length;
-        const names = dk.map((x) => x.title).join(' · ');
-        return `
-        <div class="project-deck-panel ${idx === activeDeckIndex ? 'is-active' : ''}" data-deck-index="${idx}">
-          <div class="deck-panel-head">
-            <div class="deck-panel-title-wrap">
-              <span class="deck-panel-badge">ROW ${pad2(idx + 1)} · PROJECTS ${pad2(startNum)}–${pad2(endNum)}</span>
-              <span class="deck-panel-names">${names}</span>
-            </div>
-            <span class="deck-panel-peek-cue">${idx === activeDeckIndex ? 'IN VIEW (FULL)' : 'SCROLL TO VIEW ↓'}</span>
-          </div>
-          <div class="deck-pocket-body">
-            <div class="deck-pocket-inner">
-              <div class="deck-cards-grid">
-                ${dk.map(buildCardHtml).join('')}
-              </div>
-            </div>
-          </div>
-        </div>`;
-      })
-      .join('');
-
-    const arenaHeightVh = Math.max(120, decks.length * 85);
+    const totalCount = filtered.length;
     dashboardMountEl.innerHTML = `
-      <div class="decks-arena" id="decksArena" style="height: ${arenaHeightVh}vh;">
-        <div class="decks-sticky-stage" id="decksStickyStage">
-          <div class="decks-progress-bar">
-            <div class="decks-tab-pills">${jumpPillsHtml}</div>
-            <div class="decks-scroll-hint" id="decksScrollHint">SCROLL TO STEP ONE ROW AT A TIME</div>
+      <div class="main-bee-holo-stage" id="mainBeeHoloStage">
+        <canvas id="mainBeeHoloCanvas" aria-label="3D Bumblebee projecting all ${totalCount} portfolio projects rotating in a hologram ring above"></canvas>
+
+        <div class="main-bee-hud-top">
+          <div class="bee-holo-hud main-bee-hud-pill">
+            <span class="ep-pulse-dot" aria-hidden="true"></span>
+            <span id="mainBeeHudLabel"><strong>3D Bee Projector</strong> · All ${totalCount} Projects Orbiting Above</span>
           </div>
-          <div class="main-bee-holo-stage" id="mainBeeHoloStage">
-            <canvas id="mainBeeHoloCanvas" aria-label="3D Bumblebee projecting active row projects rotating in a hologram ring above"></canvas>
-            <div class="main-bee-hud-top">
-              <div class="bee-holo-hud main-bee-hud-pill">
-                <span class="ep-pulse-dot" aria-hidden="true"></span>
-                <span id="mainBeeHudLabel"><strong>3D Bee Projector</strong> · Rotating Row Projects on Top</span>
+          <span class="main-bee-hover-hint" id="mainBeeHoverHint">Drag to spin · Click any orbiting project ↗</span>
+        </div>
+
+        <div class="main-bee-controls" role="group" aria-label="Project hologram ring controls">
+          <button type="button" class="main-bee-ctrl-btn" id="mainBeePrevBtn" aria-label="Previous project">‹</button>
+          <button type="button" class="main-bee-front-pill" id="mainBeeOpenFrontBtn">
+            <span class="mono" id="mainBeeFrontCount">01 / ${String(totalCount).padStart(2, '0')}</span>
+            <span id="mainBeeFrontTitle">${filtered[0] ? filtered[0].title : 'Project'}</span>
+            <span>↗</span>
+          </button>
+          <button type="button" class="main-bee-ctrl-btn" id="mainBeePauseBtn" aria-label="Pause or resume rotation">⏸</button>
+          <button type="button" class="main-bee-ctrl-btn" id="mainBeeNextBtn" aria-label="Next project">›</button>
+        </div>
+
+        <div class="bee-thought-wrap main-bee-thought-wrap" id="mainBeeThoughtCloud" aria-live="polite">
+          <span class="bee-thought-dot dot-sm" aria-hidden="true"></span>
+          <span class="bee-thought-dot dot-md" aria-hidden="true"></span>
+          <div class="bee-thought-cloud">
+            <svg class="bee-cloud-outline" viewBox="0 0 340 165" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M58 134 C24 134 10 112 18 88 C6 66 26 42 54 44 C66 16 112 10 138 28 C164 6 220 10 238 36 C268 24 304 42 304 72 C328 84 326 118 296 130 C282 148 246 150 226 138 C202 154 156 152 136 138 C110 152 72 148 58 134 Z" />
+            </svg>
+            <div class="bee-cloud-content">
+              <div class="bee-cloud-pic" id="mainBeeCloudPicWrap"></div>
+              <div class="bee-cloud-text">
+                <div class="bee-cloud-tag" id="mainBeeCloudTag">ORBITING · ${totalCount} PROJECTS</div>
+                <p class="bee-cloud-quote" id="mainBeeCloudQuote"></p>
               </div>
-              <span class="main-bee-hover-hint" id="mainBeeHoverHint">Hover or click any rotating project above ↗</span>
-            </div>
-            <div class="bee-thought-wrap main-bee-thought-wrap" id="mainBeeThoughtCloud" aria-live="polite">
-              <span class="bee-thought-dot dot-sm" aria-hidden="true"></span>
-              <span class="bee-thought-dot dot-md" aria-hidden="true"></span>
-              <div class="bee-thought-cloud">
-                <svg class="bee-cloud-outline" viewBox="0 0 340 165" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M58 134 C24 134 10 112 18 88 C6 66 26 42 54 44 C66 16 112 10 138 28 C164 6 220 10 238 36 C268 24 304 42 304 72 C328 84 326 118 296 130 C282 148 246 150 226 138 C202 154 156 152 136 138 C110 152 72 148 58 134 Z" />
-                </svg>
-                <div class="bee-cloud-content">
-                  <div class="bee-cloud-pic" id="mainBeeCloudPicWrap"></div>
-                  <div class="bee-cloud-text">
-                    <div class="bee-cloud-tag" id="mainBeeCloudTag">ROW 01 · ROTATING</div>
-                    <p class="bee-cloud-quote" id="mainBeeCloudQuote"></p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
-          <div class="decks-stack-viewport" id="decksStackViewport">
-            ${panelsHtml}
-          </div>
-          <aside class="decks-side-indicator" id="decksSideIndicator" aria-label="Scroll progress through project rows">
-            <span class="side-ind-label">SCROLL</span>
-            <div class="side-ind-track">
-              <div class="side-ind-fill" id="sideIndFill"></div>
-            </div>
-            <div class="side-ind-dots">${sideDotsHtml}</div>
-            <span class="side-ind-arrow" id="sideIndArrow" aria-hidden="true">↓</span>
-          </aside>
         </div>
       </div>`;
 
-    const arenaEl = document.getElementById('decksArena');
-    const stickyEl = document.getElementById('decksStickyStage');
-    const scrollHintEl = document.getElementById('decksScrollHint');
-    const panelEls = Array.from(dashboardMountEl.querySelectorAll('.project-deck-panel'));
-    const pillEls = Array.from(dashboardMountEl.querySelectorAll('.deck-jump-pill'));
-    const sideDotEls = Array.from(dashboardMountEl.querySelectorAll('.side-ind-dot'));
-    const sideFillEl = document.getElementById('sideIndFill');
-    const sideArrowEl = document.getElementById('sideIndArrow');
     const mainBeeCanvasEl = document.getElementById('mainBeeHoloCanvas');
-    const mainBeeHudLabelEl = document.getElementById('mainBeeHudLabel');
     const mainBeeHoverHintEl = document.getElementById('mainBeeHoverHint');
     const mainBeeCloudTagEl = document.getElementById('mainBeeCloudTag');
     const mainBeeCloudQuoteEl = document.getElementById('mainBeeCloudQuote');
     const mainBeeCloudPicEl = document.getElementById('mainBeeCloudPicWrap');
+    const mainBeeFrontCountEl = document.getElementById('mainBeeFrontCount');
+    const mainBeeFrontTitleEl = document.getElementById('mainBeeFrontTitle');
+    const mainBeePrevBtn = document.getElementById('mainBeePrevBtn');
+    const mainBeeNextBtn = document.getElementById('mainBeeNextBtn');
+    const mainBeePauseBtn = document.getElementById('mainBeePauseBtn');
+    const mainBeeOpenFrontBtn = document.getElementById('mainBeeOpenFrontBtn');
 
-    function syncMainBeeCloud(deckBooks, highlightBook) {
-      if (!deckBooks || deckBooks.length === 0) return;
-      const featured =
-        highlightBook ||
-        deckBooks.find((b) => b.images && b.images.length > 0) ||
-        deckBooks[0];
-      const names = deckBooks.map((b) => b.title).join(' · ');
-      if (mainBeeHudLabelEl) {
-        mainBeeHudLabelEl.innerHTML = `<strong>3D Bee Projector</strong> · Row ${pad2(activeDeckIndex + 1)} Rotating Above`;
+    function syncMainBeeCloud(book, index, total, isHovered) {
+      if (!book) return;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      if (mainBeeFrontCountEl && typeof index === 'number') {
+        mainBeeFrontCountEl.textContent = `${pad2(index + 1)} / ${pad2(total || totalCount)}`;
+      }
+      if (mainBeeFrontTitleEl) {
+        mainBeeFrontTitleEl.textContent = book.title;
       }
       if (mainBeeCloudTagEl) {
-        mainBeeCloudTagEl.textContent = highlightBook
-          ? `INSPECTING · ${highlightBook.title}`
-          : `ROW ${pad2(activeDeckIndex + 1)} · ${deckBooks.length} PROJECTS`;
+        mainBeeCloudTagEl.textContent = isHovered
+          ? `INSPECTING · ${book.shelfLabel}`
+          : `IN FRONT · ${book.shelfLabel}`;
       }
       if (mainBeeCloudQuoteEl) {
-        mainBeeCloudQuoteEl.textContent = highlightBook
-          ? `“Click now to open ${highlightBook.title} in full 3D view!”`
-          : `“Projecting ${names} on top — click any hologram!”`;
+        mainBeeCloudQuoteEl.textContent = isHovered
+          ? `“Click now to open ${book.title} (${book.category})!”`
+          : `“${book.title} — ${book.subtitle}. Click any orbiting card!”`;
       }
-      renderBeeCloudPic(mainBeeCloudPicEl, featured, 0);
+      renderBeeCloudPic(mainBeeCloudPicEl, book, 0, 'mainBeeCloudImg');
     }
 
     if (mainBeeCanvasEl && window.MainBeeHoloDeck) {
@@ -395,332 +269,50 @@
           if (mainBeeHoverHintEl) {
             mainBeeHoverHintEl.textContent = hoveredBook
               ? `Click to open ${hoveredBook.title} ↗`
-              : 'Hover or click any rotating project above ↗';
+              : 'Drag to spin · Click any orbiting project ↗';
             mainBeeHoverHintEl.classList.toggle('is-active', Boolean(hoveredBook));
           }
-          syncMainBeeCloud(decks[activeDeckIndex] || [], hoveredBook);
+          if (hoveredBook) {
+            syncMainBeeCloud(hoveredBook, null, totalCount, true);
+          } else {
+            const front = window.MainBeeHoloDeck.getFrontBook();
+            if (front) syncMainBeeCloud(front, filtered.indexOf(front), totalCount, false);
+          }
+        },
+        (frontBook, frontIdx, total) => {
+          syncMainBeeCloud(frontBook, frontIdx, total, false);
         }
       );
+      window.MainBeeHoloDeck.setProjects(filtered);
     }
 
-    function updateHintStatus(isLocked) {
-      if (!scrollHintEl) return;
-      const remainingSec = Math.max(1, Math.ceil((lockUntil - performance.now()) / 1000));
-      if (isLocked && performance.now() < lockUntil) {
-        scrollHintEl.textContent = `VIEWING ROW ${pad2(activeDeckIndex + 1)} · WAIT ${remainingSec}S`;
-        scrollHintEl.style.color = 'var(--color-affair-700)';
-        if (sideArrowEl) {
-          sideArrowEl.textContent = `${remainingSec}s`;
-          sideArrowEl.classList.add('is-locked');
-        }
-      } else if (activeDeckIndex >= totalDecks - 1) {
-        scrollHintEl.textContent = 'FINAL ROW VIEWED · SCROLL TO CONTINUE';
-        scrollHintEl.style.color = 'var(--ep-ink-4)';
-        if (sideArrowEl) {
-          sideArrowEl.textContent = '✓';
-          sideArrowEl.classList.remove('is-locked');
-        }
-      } else {
-        scrollHintEl.textContent = `SCROLL FOR ROW ${pad2(activeDeckIndex + 2)}`;
-        scrollHintEl.style.color = 'var(--ep-ink-4)';
-        if (sideArrowEl) {
-          sideArrowEl.textContent = '↓';
-          sideArrowEl.classList.remove('is-locked');
-        }
-      }
+    if (filtered[0]) {
+      syncMainBeeCloud(filtered[0], 0, totalCount, false);
     }
 
-    function startLockCountdown() {
-      if (countdownIntervalId) clearInterval(countdownIntervalId);
-      updateHintStatus(true);
-      countdownIntervalId = setInterval(() => {
-        if (performance.now() >= lockUntil) {
-          clearInterval(countdownIntervalId);
-          countdownIntervalId = null;
-          if (gestureArmed) updateHintStatus(false);
-        } else {
-          updateHintStatus(true);
-        }
-      }, 250);
-    }
-
-    function armAfterDwellAndSilence() {
-      if (wheelIdleTimer) clearTimeout(wheelIdleTimer);
-      const waitMs = Math.max(WHEEL_SILENCE_MS, lockUntil - performance.now() + 25);
-      wheelIdleTimer = setTimeout(() => {
-        if (performance.now() >= lockUntil) {
-          gestureArmed = true;
-          updateHintStatus(false);
-        } else {
-          armAfterDwellAndSilence();
-        }
-      }, waitMs);
-    }
-
-    function applyDeckState(idx, recordTransition) {
-      const nextIdx = Math.max(0, Math.min(totalDecks - 1, idx));
-      const changed = nextIdx !== activeDeckIndex;
-      activeDeckIndex = nextIdx;
-      if (activeDeckIndex < totalDecks - 1) {
-        arenaCompletedDownward = false;
-      }
-
-      if (recordTransition && changed) {
-        const now = performance.now();
-        lastDeckChangeTime = now;
-        lockUntil = now + DECK_DWELL_MS;
-        gestureArmed = false;
-        startLockCountdown();
-        if (dwellTimerId) clearTimeout(dwellTimerId);
-        dwellTimerId = setTimeout(() => {
-          if (activeDeckIndex >= totalDecks - 1) {
-            arenaCompletedDownward = true;
-          }
-          if (gestureArmed) updateHintStatus(false);
-        }, DECK_DWELL_MS);
-        armAfterDwellAndSilence();
-      } else if (!recordTransition) {
-        updateHintStatus(false);
-      }
-
-      panelEls.forEach((p, i) => {
-        const isAct = i === activeDeckIndex;
-        p.classList.toggle('is-active', isAct);
-        const cue = p.querySelector('.deck-panel-peek-cue');
-        if (cue) {
-          cue.textContent = isAct ? 'IN VIEW (FULL)' : i < activeDeckIndex ? 'HALF-TUCKED ABOVE' : 'SCROLL TO VIEW ↓';
-        }
+    if (mainBeePrevBtn) {
+      mainBeePrevBtn.addEventListener('click', () => {
+        if (window.MainBeeHoloDeck) window.MainBeeHoloDeck.stepRing(1);
       });
-      pillEls.forEach((pill, i) => {
-        pill.classList.toggle('active', i === activeDeckIndex);
+    }
+    if (mainBeeNextBtn) {
+      mainBeeNextBtn.addEventListener('click', () => {
+        if (window.MainBeeHoloDeck) window.MainBeeHoloDeck.stepRing(-1);
       });
-      sideDotEls.forEach((dot, i) => {
-        dot.classList.toggle('active', i === activeDeckIndex);
+    }
+    if (mainBeePauseBtn) {
+      mainBeePauseBtn.addEventListener('click', () => {
+        if (!window.MainBeeHoloDeck) return;
+        const paused = window.MainBeeHoloDeck.togglePause();
+        mainBeePauseBtn.textContent = paused ? '▶' : '⏸';
       });
-      if (sideFillEl) {
-        const pct = ((activeDeckIndex + 1) / Math.max(totalDecks, 1)) * 100;
-        sideFillEl.style.height = `${pct.toFixed(1)}%`;
-      }
-      const activeDeckBooks = decks[activeDeckIndex] || [];
-      if (window.MainBeeHoloDeck) {
-        window.MainBeeHoloDeck.setProjects(activeDeckBooks);
-      }
-      syncMainBeeCloud(activeDeckBooks, null);
     }
-
-    function getDeckScrollY(idx) {
-      if (!arenaEl || totalDecks <= 1) return window.scrollY;
-      const arenaTop = window.scrollY + arenaEl.getBoundingClientRect().top - 78;
-      const totalTravel = Math.max(arenaEl.offsetHeight - window.innerHeight * 0.72, 1);
-      const frac = totalDecks <= 1 ? 0 : idx / (totalDecks - 1);
-      return Math.round(arenaTop + Math.min(0.94, Math.max(0.02, frac * 0.90)) * totalTravel);
-    }
-
-    function syncScrollToDeckIndex(idx) {
-      if (!arenaEl || totalDecks <= 1) return;
-      isProgrammaticScroll = true;
-      window.scrollTo({ top: getDeckScrollY(idx), behavior: 'auto' });
-      setTimeout(() => {
-        isProgrammaticScroll = false;
-      }, 95);
-    }
-
-    function lockIntoRow(idx) {
-      const now = performance.now();
-      activeDeckIndex = Math.max(0, Math.min(totalDecks - 1, idx));
-      lastDeckChangeTime = now;
-      lockUntil = now + DECK_DWELL_MS;
-      gestureArmed = false;
-      if (dwellTimerId) clearTimeout(dwellTimerId);
-      dwellTimerId = setTimeout(() => {
-        if (activeDeckIndex >= totalDecks - 1) arenaCompletedDownward = true;
-        if (gestureArmed) updateHintStatus(false);
-      }, DECK_DWELL_MS);
-      startLockCountdown();
-      armAfterDwellAndSilence();
-      applyDeckState(activeDeckIndex, false);
-      updateHintStatus(true);
-      syncScrollToDeckIndex(activeDeckIndex);
-    }
-
-    function isArenaStickyInView() {
-      if (!arenaEl || !stickyEl || window.innerWidth <= 960 || totalDecks <= 1) return false;
-      const arenaRect = arenaEl.getBoundingClientRect();
-      const stickyRect = stickyEl.getBoundingClientRect();
-      return arenaRect.top <= 125 && arenaRect.bottom >= window.innerHeight * 0.45 && stickyRect.top <= 125;
-    }
-
-    let burstWindowStart = 0;
-    let burstDeltaSum = 0;
-
-    // Strict wheel/trackpad viewing restriction:
-    // 1) Never skip rows on forceful trackpad flicks (even when entering from top or bottom)
-    // 2) Enforces 1-second viewing dwell + 260ms wheel silence before next row unlocks
-    // 3) Shows the top flying Bumblebee "Scroll gently!" popup ONLY on VERY FAST scrolling
-    deckWheelHandler = (e) => {
-      if (drawerBackdrop && drawerBackdrop.classList.contains('open')) return;
-      if (window.innerWidth <= 960 || totalDecks <= 1 || !arenaEl) return;
-      if (Math.abs(e.deltaY) < 6) return;
-
-      const dir = e.deltaY > 0 ? 1 : -1;
-      const now = performance.now();
-      if (now - burstWindowStart > 200) {
-        burstWindowStart = now;
-        burstDeltaSum = 0;
-      }
-      burstDeltaSum += Math.abs(e.deltaY);
-      const isVeryFastScroll = Math.abs(e.deltaY) >= 280 || burstDeltaSum >= 520;
-      const arenaRect = arenaEl.getBoundingClientRect();
-
-      // Catch forceful downward flicks coming from the 3D Rack into #decksArena so Row 01 isn't skipped
-      if (dir > 0 && arenaRect.top > 125 && arenaRect.top < window.innerHeight * 0.72 && e.deltaY > 90 && !arenaCompletedDownward) {
-        e.preventDefault();
-        if (isVeryFastScroll) showGentleScrollToast('Hold a moment — viewing Row 01 first');
-        lockIntoRow(0);
-        return;
-      }
-
-      // Catch forceful upward flicks coming from Footer/Kinetic Tiles back into #decksArena so Rows 04..01 aren't skipped
-      if (dir < 0 && arenaRect.bottom < window.innerHeight * 0.45 && arenaRect.bottom > -240 && Math.abs(e.deltaY) > 60) {
-        e.preventDefault();
-        if (isVeryFastScroll) showGentleScrollToast('Stepping back one row at a time');
-        arenaCompletedDownward = false;
-        lockIntoRow(totalDecks - 1);
-        return;
-      }
-
-      if (!isArenaStickyInView()) return;
-
-      // While disarmed or inside the 1s viewing restriction, discard all extra wheel/inertia ticks
-      if (!gestureArmed || now < lockUntil) {
-        e.preventDefault();
-        if (isVeryFastScroll) showGentleScrollToast('View each row one by one');
-        armAfterDwellAndSilence();
-        return;
-      }
-
-      if (isVeryFastScroll) {
-        showGentleScrollToast('View each row one by one');
-      }
-
-      // Only release upward from Row 01 or downward from Final Row after 3s dwell + silence
-      if (dir > 0 && activeDeckIndex >= totalDecks - 1) {
-        arenaCompletedDownward = true;
-        return;
-      }
-      if (dir < 0 && activeDeckIndex <= 0) {
-        return;
-      }
-
-      e.preventDefault();
-
-      const nextIdx = Math.max(0, Math.min(totalDecks - 1, activeDeckIndex + dir));
-      if (nextIdx !== activeDeckIndex) {
-        applyDeckState(nextIdx, true);
-        syncScrollToDeckIndex(nextIdx);
-      }
-    };
-
-    let lastScrollY = window.scrollY;
-    let wasAboveArena = true;
-
-    // Strict scrollbar-drag viewing restriction:
-    // Dragging the side scrollbar cannot jump past unviewed rows or blast past the arena on trackpad flicks
-    deckScrollHandler = () => {
-      const currY = window.scrollY;
-      const scrollDelta = Math.abs(currY - lastScrollY);
-      const scrollDir = currY >= lastScrollY ? 1 : -1;
-      lastScrollY = currY;
-
-      if (isProgrammaticScroll) return;
-      if (!arenaEl || totalDecks <= 1 || window.innerWidth <= 960) return;
-
-      const rect = arenaEl.getBoundingClientRect();
-      const now = performance.now();
-
-      // Enforce viewing gate when scrolling/dragging down past unviewed rows
-      if (scrollDir > 0 && !arenaCompletedDownward && rect.top <= 120) {
-        const minRowY = getDeckScrollY(0);
-        const maxRowY = getDeckScrollY(activeDeckIndex);
-        if (wasAboveArena) {
-          wasAboveArena = false;
-          lockIntoRow(0);
-          return;
-        }
-        // If user drags scrollbar down while locked (< 1s) or past current step, clamp back to current row!
-        if (!gestureArmed || now < lockUntil) {
-          if (currY > maxRowY + 12 || currY < minRowY - 12) {
-            if (scrollDelta >= 420) showGentleScrollToast('View each row one by one');
-            syncScrollToDeckIndex(activeDeckIndex);
-          }
-          return;
-        }
-        // Dwell passed -> allow advancing strictly +1 row if dragged past current row threshold
-        if (currY > maxRowY + 90 && activeDeckIndex < totalDecks - 1) {
-          applyDeckState(activeDeckIndex + 1, true);
-          syncScrollToDeckIndex(activeDeckIndex);
-          return;
-        }
-        if (activeDeckIndex >= totalDecks - 1 && now >= lockUntil) {
-          arenaCompletedDownward = true;
-          return;
-        }
-        if (currY > maxRowY + 18) {
-          syncScrollToDeckIndex(activeDeckIndex);
-        }
-        return;
-      }
-
-      // Enforce viewing gate when scrolling/dragging forcefully upward back toward top
-      if (scrollDir < 0) {
-        // Came up from below arena -> stop on Final Row first
-        if (rect.top < 115 && rect.bottom > 80 && rect.bottom < window.innerHeight * 0.48) {
-          lockIntoRow(totalDecks - 1);
-          return;
-        }
-        if (rect.top <= 120 && rect.bottom >= window.innerHeight * 0.45) {
-          const minCurrY = getDeckScrollY(activeDeckIndex);
-          if (!gestureArmed || now < lockUntil) {
-            if (currY < minCurrY - 12) syncScrollToDeckIndex(activeDeckIndex);
-            return;
-          }
-          if (currY < minCurrY - 90 && activeDeckIndex > 0) {
-            applyDeckState(activeDeckIndex - 1, true);
-            syncScrollToDeckIndex(activeDeckIndex);
-            return;
-          }
-          if (activeDeckIndex > 0 && currY < minCurrY - 18) {
-            syncScrollToDeckIndex(activeDeckIndex);
-            return;
-          }
-        }
-      }
-
-      if (rect.top > 125) {
-        wasAboveArena = true;
-        gestureArmed = true;
-        if (activeDeckIndex !== 0) applyDeckState(0, false);
-      }
-    };
-
-    window.addEventListener('wheel', deckWheelHandler, { passive: false });
-    window.addEventListener('scroll', deckScrollHandler, { passive: true });
-    lastDeckChangeTime = performance.now();
-    lockUntil = 0;
-    gestureArmed = true;
-    arenaCompletedDownward = false;
-    applyDeckState(activeDeckIndex, false);
-
-    // Only allow clicking a project card inside the CURRENTLY OPEN row (never open tucked rows by touch/click)
-    dashboardMountEl.querySelectorAll('.book-card').forEach((card) => {
-      bind3DTilt(card, 7);
-      card.addEventListener('click', (e) => {
-        const parentDeck = card.closest('.project-deck-panel');
-        if (!parentDeck || !parentDeck.classList.contains('is-active')) return;
-        e.stopPropagation();
-        openBookDrawer(card.getAttribute('data-book-id'));
+    if (mainBeeOpenFrontBtn) {
+      mainBeeOpenFrontBtn.addEventListener('click', () => {
+        const front = window.MainBeeHoloDeck ? window.MainBeeHoloDeck.getFrontBook() : filtered[0];
+        if (front) openBookDrawer(front.id);
       });
-    });
+    }
   }
 
   // 3D Mouse-Tracking Tilt & Radial Specular Glare (Agentathon + Protothon style)
