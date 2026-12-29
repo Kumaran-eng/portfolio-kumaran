@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kumaran M — 3D Project Bookshelf Portfolio</title>
+    <meta
+      name="description"
+      content="Portfolio of Kumaran M (AI & Data Science): 12 real engineering projects presented as interactive 3D hardcover books, verified certifications, and ICEFSTMI 2026 research."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ep-ambient-bg" aria-hidden="true">
+      <div class="ep-glow-lavender"></div>
+      <div class="ep-glow-lime"></div>
+      <div class="ep-dot-grid"></div>
+    </div>
+
+    <header class="ep-nav" id="epNav">
+      <div class="ep-nav-inner">
+        <a href="#top" class="ep-nav-logo" aria-label="Kumaran M Portfolio Home">
+          <span>kumaran</span>
+          <span class="ep-nav-logo-dot" aria-hidden="true"></span>
+        </a>
+
+        <nav class="ep-nav-links" id="epNavLinks" aria-label="Portfolio dashboard navigation">
+          <span class="ep-nav-pill" id="epNavPill" aria-hidden="true"></span>
+          <button type="button" data-dock="home">Home</button>
+          <button type="button" data-dock="books" class="active">Projects</button>
+          <button type="button" data-dock="certs">Certs</button>
+          <button type="button" data-dock="notes">Research</button>
+          <button type="button" data-dock="about">About</button>
+        </nav>
+
+        <div class="ep-nav-actions">
+          <button type="button" id="browseShelfBtn" class="ep-btn ep-btn-purple ep-btn-md">
+            About &amp; Contact
+            <kbd class="ep-kbd" aria-hidden="true">B</kbd>
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 11 L11 3"></path>
+              <path d="M5 3 H11 V9"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell" id="top">
+      <section class="hero-header">
+        <div class="section-wrap">
+          <div class="ep-eyebrow">
+            <span class="ep-pulse-dot" aria-hidden="true"></span>
+            Kumaran M · AI &amp; Data Science · 3D Project Shelf
+          </div>
+
+          <div class="hero-top-grid">
+            <h1 class="hero-title">
+              Projects bound <span class="hero-serif">as books</span><br />
+              in a 3D <span class="ep-marker">portfolio.</span>
+            </h1>
+
+            <div class="hero-stats" aria-label="Portfolio highlights">
+              <div class="hero-stat">
+                <div class="hero-stat-val">12</div>
+                <div class="hero-stat-lbl">Projects</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-val">5</div>
+                <div class="hero-stat-lbl">Certs &amp; Intern</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-val">1</div>
+                <div class="hero-stat-lbl">2026 Paper</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rack-stage-outer" aria-label="Interactive 3D Project Book Rack">
+        <div class="section-wrap">
+          <div class="rack-stage-card">
+            <div class="rack-canvas-wrap" id="rackCanvasWrap">
+              <canvas id="rackCanvas" aria-label="3D slanted wooden rack displaying 12 project books and 5 right-side portfolio dock tiles"></canvas>
+
+              <div class="stage-hud-top">
+                <div class="stage-badge">
+                  <span class="ep-pulse-dot" aria-hidden="true"></span>
+                  <span><strong>Three.js</strong> 3D Rack · Click any project book</span>
+                </div>
+
+                <div class="stage-active-dock-pill">
+                  <span>SECTION:</span>
+                  <span class="lime-tag" id="activeDockLabel">PROJECTS</span>
+                </div>
+              </div>
+
+              <div class="stage-hud-bottom">
+                <div class="stage-hint">
+                  Click any floating hologram book or right-side dock tile
+                </div>
+
+                <div class="stage-control-group">
+                  <button type="button" class="stage-ctrl-btn active" id="holoToggleBtn">
+                    Holograms: On
+                  </button>
+                  <button type="button" class="stage-ctrl-btn active" id="spotlightToggleBtn">
+                    Spotlights: On
+                  </button>
+                </div>
+              </div>
+
+              <div class="rack-tooltip" id="rackTooltip" role="status" aria-live="polite">
+                <div class="rack-tooltip-eyebrow">Project</div>
+                <div class="rack-tooltip-title">Project Title</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Continuous Tech Stack Marquee -->
+      <section class="tech-marquee-band scroll-reveal" aria-label="Core engineering stack">
+        <div class="tech-marquee-track-wrap">
+          <div class="tech-marquee-track">
+            <span class="tech-marquee-pill"><i></i>LangGraph Multi-Agent</span>
+            <span class="tech-marquee-pill"><i></i>Qwen 3 4B &amp; Qwen-VLM</span>
+            <span class="tech-marquee-pill"><i></i>MCP Tool Protocol</span>
+            <span class="tech-marquee-pill"><i></i>XGBoost &amp; 1D CNN</span>
+            <span class="tech-marquee-pill"><i></i>Three.js WebGL</span>
+            <span class="tech-marquee-pill"><i></i>INT8 ONNX / WASM</span>
+            <span class="tech-marquee-pill"><i></i>Playwright Sandboxes</span>
+            <span class="tech-marquee-pill"><i></i>FastAPI &amp; SQLite WAL</span>
+            <span class="tech-marquee-pill"><i></i>YOLO Anomaly Detection</span>
+            <span class="tech-marquee-pill"><i></i>Ethereum Sepolia Guardrails</span>
+            <span class="tech-marquee-pill"><i></i>LangGraph Multi-Agent</span>
+            <span class="tech-marquee-pill"><i></i>Qwen 3 4B &amp; Qwen-VLM</span>
+            <span class="tech-marquee-pill"><i></i>MCP Tool Protocol</span>
+            <span class="tech-marquee-pill"><i></i>XGBoost &amp; 1D CNN</span>
+            <span class="tech-marquee-pill"><i></i>Three.js WebGL</span>
+            <span class="tech-marquee-pill"><i></i>INT8 ONNX / WASM</span>
+            <span class="tech-marquee-pill"><i></i>Playwright Sandboxes</span>
+            <span class="tech-marquee-pill"><i></i>FastAPI &amp; SQLite WAL</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard-section scroll-reveal" id="dashboardSection">
+        <div class="section-wrap">
+          <div class="dashboard-header">
+            <div>
+              <span class="ep-eyebrow" id="dashEyebrow">3D PROJECT LIBRARY · 12 BUILDS</span>
+              <h2 class="dashboard-h2" id="dashHeading">
+                Twelve builds,<br />
+                <span class="hero-serif">bound as books.</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="ep-filter-bar" id="booksFilterBar">
+            <div class="ep-filter-pills" id="filterPills"></div>
+            <div class="ep-filter-meta" id="filterCount">12 OF 12 PROJECTS</div>
+          </div>
+
+          <div id="dashboardContentMount"></div>
+        </div>
+      </section>
+
+      <!-- 3D Kinetic Architecture Tiles Section (Inspired by Innerve, Kairos, Protothon & Agentathon) -->
+      <section class="kinetic-section scroll-reveal" id="kineticTilesSection" aria-label="3D Kinetic Engineering Pillars">
+        <div class="section-wrap">
+          <div class="dashboard-header">
+            <div>
+              <span class="ep-eyebrow">
+                <span class="ep-pulse-dot" aria-hidden="true"></span>
+                Kinetic Architecture · Interactive 3D Tiles
+              </span>
+              <h2 class="dashboard-h2">
+                Engineered pillars,<br />
+                <span class="ep-shimmer-serif">interactive in 3D.</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="kinetic-grid">
+            <article class="tile-3d" data-filter-jump="Agentic AI">
+              <div class="tile-3d-top">
+                <span class="tile-3d-num">01 // AGENTIC AI</span>
+                <div class="tile-3d-svg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle class="spin-ring" cx="12" cy="12" r="8" stroke-dasharray="6 4" />
+                    <circle cx="12" cy="12" r="3" fill="currentColor" />
+                  </svg>
+                </div>
+              </div>
+              <h3 class="tile-3d-title">Multi-Agent Orchestration</h3>
+              <p class="tile-3d-desc">
+                LangGraph routing, MCP tool servers, episodic memory, human approval gates, and emergency kill switches.
+              </p>
+              <div class="tile-3d-foot">
+                <span class="tile-3d-metric">4 BUILDS ON RACK</span>
+                <span class="tile-3d-cta">Filter ↗</span>
+              </div>
+            </article>
+
+            <article class="tile-3d" data-filter-jump="ML & Vision">
+              <div class="tile-3d-top">
+                <span class="tile-3d-num">02 // ML &amp; VISION</span>
+                <div class="tile-3d-svg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path class="draw-line" pathLength="1" d="M2 14 L6 8 L10 16 L14 6 L18 15 L22 10" />
+                  </svg>
+                </div>
+              </div>
+              <h3 class="tile-3d-title">Predictive ML &amp; Edge Vision</h3>
+              <p class="tile-3d-desc">
+                2,048 Hz vibration fault diagnosis, Qwen-VLM satellite analysis, YOLO anomaly checks, and INT8 ONNX WASM.
+              </p>
+              <div class="tile-3d-foot">
+                <span class="tile-3d-metric">4 BUILDS ON RACK</span>
+                <span class="tile-3d-cta">Filter ↗</span>
+              </div>
+            </article>
+
+            <article class="tile-3d" data-filter-jump="Cybersecurity">
+              <div class="tile-3d-top">
+                <span class="tile-3d-num">03 // CYBER OPS</span>
+                <div class="tile-3d-svg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 3 L19 6 V11 C19 15.5 16 19.2 12 21 C8 19.2 5 15.5 5 11 V6 Z" />
+                    <circle class="spin-ring" cx="12" cy="11.5" r="3.2" stroke-dasharray="4 3" />
+                  </svg>
+                </div>
+              </div>
+              <h3 class="tile-3d-title">Cyber Defense &amp; Evidence</h3>
+              <p class="tile-3d-desc">
+                Qwen 3 4B interactive honeypots, read-only Playwright Chromium inspection, and SHA-256 evidence bundles.
+              </p>
+              <div class="tile-3d-foot">
+                <span class="tile-3d-metric">2 BUILDS ON RACK</span>
+                <span class="tile-3d-cta">Filter ↗</span>
+              </div>
+            </article>
+
+            <article class="tile-3d" data-filter-jump="Full-Stack">
+              <div class="tile-3d-top">
+                <span class="tile-3d-num">04 // FULL-STACK</span>
+                <div class="tile-3d-svg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polygon class="spin-ring" points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" />
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                  </svg>
+                </div>
+              </div>
+              <h3 class="tile-3d-title">3D WebGL, APIs &amp; Onchain</h3>
+              <p class="tile-3d-desc">
+                Three.js holographic showcases, FastAPI + SQLite WAL backends, tab-isolated RBAC, and Sepolia wallet caps.
+              </p>
+              <div class="tile-3d-foot">
+                <span class="tile-3d-metric">2 BUILDS ON RACK</span>
+                <span class="tile-3d-cta">Filter ↗</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ep-footer">
+      <div class="section-wrap">
+        <span class="ep-eyebrow" style="background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); color: rgba(252,250,246,0.82);">
+          <span class="ep-pulse-dot" aria-hidden="true"></span>
+          Kumaran M · Kongunadu College of Engineering &amp; Technology
+        </span>
+
+        <div class="ep-footer-wordmark">
+          kumaran<span>.</span>
+        </div>
+
+        <div class="ep-footer-bottom">
+          <div>2007kumarankumaran@gmail.com · +91 6374459246 · Interactive Three.js 3D Portfolio</div>
+          <div class="ep-footer-links">
+            <button type="button" data-dock="home">Home</button>
+            <button type="button" data-dock="books">Projects</button>
+            <button type="button" data-dock="certs">Certs</button>
+            <button type="button" data-dock="notes">Research</button>
+            <button type="button" data-dock="about">About</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Project Showcase Drawer + Flying 3D Bumblebee Hologram Stage -->
+    <div class="book-drawer-backdrop" id="bookDrawerBackdrop" aria-hidden="true">
+      <div class="bee-holo-stage" id="beeHoloStage">
+        <canvas id="beeHoloCanvas" aria-label="3D Bumblebee projecting rotating holographic project previews"></canvas>
+        <div class="bee-holo-hud">
+          <span class="ep-pulse-dot" aria-hidden="true"></span>
+          <span><strong>3D Bee Projector</strong> · Rotating Project Hologram</span>
+        </div>
+
+        <!-- Fluffy Thought Cloud beside the flying Bumblebee (Quote + Project Picture) -->
+        <div class="bee-thought-wrap" id="beeThoughtCloud" aria-live="polite">
+          <span class="bee-thought-dot dot-sm" aria-hidden="true"></span>
+          <span class="bee-thought-dot dot-md" aria-hidden="true"></span>
+          <div class="bee-thought-cloud">
+            <svg class="bee-cloud-outline" viewBox="0 0 340 165" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M58 134 C24 134 10 112 18 88 C6 66 26 42 54 44 C66 16 112 10 138 28 C164 6 220 10 238 36 C268 24 304 42 304 72 C328 84 326 118 296 130 C282 148 246 150 226 138 C202 154 156 152 136 138 C110 152 72 148 58 134 Z" />
+            </svg>
+            <div class="bee-cloud-content">
+              <div class="bee-cloud-pic" id="beeCloudPicWrap">
+                <img id="beeCloudImg" src="" alt="Project preview inside bee cloud" />
+              </div>
+              <div class="bee-cloud-text">
+                <div class="bee-cloud-tag" id="beeCloudTag">BUMBLEBEE FLIGHT</div>
+                <p class="bee-cloud-quote" id="beeCloudQuote">
+                  “A bumblebee doesn’t ask if it can fly — it builds &amp; takes off anyway.”
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="book-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <div class="drawer-top">
+          <div class="drawer-badges">
+            <span class="ep-tag-mono" id="drawerCat">CATEGORY</span>
+            <span class="ep-tag-lime" id="drawerShelf">SLOT 01 · A</span>
+          </div>
+          <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close project details">
+            &times;
+          </button>
+        </div>
+
+        <div class="drawer-media-frame" id="drawerMediaWrap" style="display: none;">
+          <img id="drawerMainImg" src="" alt="Project preview" />
+          <div class="drawer-media-caption">
+            <span id="drawerMediaCaption">Project screenshot</span>
+            <span style="color: var(--color-affair-700); font-weight: 600;">REAL BUILD</span>
+          </div>
+          <div class="drawer-thumbs" id="drawerThumbs" style="display: none;"></div>
+        </div>
+
+        <div class="drawer-cover-banner" id="drawerBanner">
+          <div>
+            <div style="font-family:var(--ep-mono);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;opacity:0.75;margin-bottom:6px;" id="drawerBannerSub">
+              SLOT 01 · A
+            </div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em;" id="drawerBannerTitle">
+              Project Name
+            </div>
+          </div>
+          <span style="font-family:var(--ep-mono);font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.16);">
+            3D ACTIVE
+          </span>
+        </div>
+
+        <h3 class="drawer-title" id="drawerTitle">Project Title</h3>
+        <p class="drawer-subtitle" id="drawerSubtitle">Subtitle</p>
+        <p class="drawer-desc" id="drawerDesc">Description</p>
+
+        <div class="drawer-meta-grid">
+          <div class="drawer-meta-item">
+            <span class="drawer-meta-k">CORE STACK</span>
+            <span class="drawer-meta-v" id="drawerStack">Python</span>
+          </div>
+          <div class="drawer-meta-item">
+            <span class="drawer-meta-k">TYPE</span>
+            <span class="drawer-meta-v" id="drawerStatus">Full-Stack</span>
+          </div>
+          <div class="drawer-meta-item">
+            <span class="drawer-meta-k">MODULE</span>
+            <span class="drawer-meta-v" id="drawerRepo">disaster-coordinator</span>
+          </div>
+        </div>
+
+        <h4 class="drawer-topics-title">Architecture &amp; Stack</h4>
+        <div class="drawer-topics" id="drawerTopics"></div>
+
+        <div class="drawer-actions">
+          <button type="button" class="ep-btn ep-btn-purple ep-btn-md" id="drawerCloseActionBtn">
+            Return Book to Shelf
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Certificate Zoom Lightbox -->
+    <div class="cert-lightbox" id="certLightbox" role="dialog" aria-modal="true" aria-label="Certificate Preview">
+      <img id="certLightboxImg" src="" alt="Certificate Zoom" />
+    </div>
+
+    <!-- Fast-Scroll Top Popup: Flying Mini-Bumblebee + Thought Cloud -->
+    <div class="gentle-scroll-toast" id="gentleScrollToast" role="status" aria-live="polite" aria-hidden="true">
+      <div class="mini-bee-flyer" aria-hidden="true">
+        <svg class="mini-bee-svg" viewBox="0 0 96 84" width="68" height="60">
+          <!-- Fluttering Translucent Wings -->
+          <g class="mini-bee-wing wing-back">
+            <ellipse cx="44" cy="24" rx="14" ry="20" transform="rotate(-28 44 24)" fill="rgba(224,247,255,0.75)" stroke="#67e8f9" stroke-width="1.5" />
+          </g>
+          <g class="mini-bee-wing wing-front">
+            <ellipse cx="52" cy="22" rx="15" ry="22" transform="rotate(14 52 22)" fill="rgba(224,247,255,0.88)" stroke="#38bdf8" stroke-width="1.6" />
+          </g>
+          <!-- Curved Legs -->
+          <path d="M36 58 Q33 69 29 72 M46 60 Q44 71 40 74 M56 59 Q54 70 50 73" fill="none" stroke="#18181b" stroke-width="2.6" stroke-linecap="round" />
+          <!-- Striped Honey-Amber & Charcoal Abdomen/Thorax -->
+          <ellipse cx="44" cy="48" rx="23" ry="17" fill="#f59e0b" stroke="#18181b" stroke-width="2.4" />
+          <path d="M30 34 C27 42 27 54 30 62 M40 31 C37 42 37 54 40 65 M50 32 C47 42 47 54 50 64" fill="none" stroke="#18181b" stroke-width="5" stroke-linecap="round" />
+          <!-- Stinger -->
+          <polygon points="21,48 13,45 14,51" fill="#18181b" />
+          <!-- Head + Glossy Eyes + Antennae -->
+          <circle cx="67" cy="45" r="13" fill="#1f2026" stroke="#18181b" stroke-width="2" />
+          <path d="M68 33 Q71 21 76 19 M73 35 Q79 23 84 22" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="76" cy="19" r="2.6" fill="#fbbf24" />
+          <circle cx="84" cy="22" r="2.6" fill="#fbbf24" />
+          <ellipse cx="64" cy="45" rx="3.3" ry="4.2" fill="#09090b" />
+          <ellipse cx="73" cy="45" rx="3.3" ry="4.2" fill="#09090b" />
+          <circle cx="63" cy="43.5" r="1.3" fill="#ffffff" />
+          <circle cx="72" cy="43.5" r="1.3" fill="#ffffff" />
+        </svg>
+      </div>
+
+      <span class="mini-cloud-dot d1" aria-hidden="true"></span>
+      <span class="mini-cloud-dot d2" aria-hidden="true"></span>
+
+      <div class="mini-thought-cloud">
+        <svg class="mini-cloud-svg" viewBox="0 0 280 96" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M44 78 C18 78 8 62 14 46 C6 32 22 18 44 20 C56 6 92 4 114 14 C138 2 184 4 198 18 C224 10 256 22 256 44 C274 52 272 74 246 80 C234 90 202 90 184 82 C164 92 126 90 108 82 C86 90 56 88 44 78 Z" />
+        </svg>
+        <div class="mini-cloud-copy">
+          <span class="gentle-toast-title">Scroll gently!</span>
+          <span class="gentle-toast-sub">View each row one by one</span>
+        </div>
+      </div>
+    </div>
+
+    <script src="./vendor/three.min.js"></script>
+    <script src="./vendor/OrbitControls.js"></script>
+    <script src="./books-data.js"></script>
+    <script src="./rack3d.js"></script>
+    <script src="./beeHolo3d.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
