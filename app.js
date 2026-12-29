@@ -201,6 +201,9 @@
       clearInterval(countdownIntervalId);
       countdownIntervalId = null;
     }
+    if (window.MainBeeHoloDeck) {
+      window.MainBeeHoloDeck.destroy();
+    }
   }
 
   function renderBooksGrid() {
@@ -306,6 +309,32 @@
             <div class="decks-tab-pills">${jumpPillsHtml}</div>
             <div class="decks-scroll-hint" id="decksScrollHint">SCROLL TO STEP ONE ROW AT A TIME</div>
           </div>
+          <div class="main-bee-holo-stage" id="mainBeeHoloStage">
+            <canvas id="mainBeeHoloCanvas" aria-label="3D Bumblebee projecting active row projects rotating in a hologram ring above"></canvas>
+            <div class="main-bee-hud-top">
+              <div class="bee-holo-hud main-bee-hud-pill">
+                <span class="ep-pulse-dot" aria-hidden="true"></span>
+                <span id="mainBeeHudLabel"><strong>3D Bee Projector</strong> · Rotating Row Projects on Top</span>
+              </div>
+              <span class="main-bee-hover-hint" id="mainBeeHoverHint">Hover or click any rotating project above ↗</span>
+            </div>
+            <div class="bee-thought-wrap main-bee-thought-wrap" id="mainBeeThoughtCloud" aria-live="polite">
+              <span class="bee-thought-dot dot-sm" aria-hidden="true"></span>
+              <span class="bee-thought-dot dot-md" aria-hidden="true"></span>
+              <div class="bee-thought-cloud">
+                <svg class="bee-cloud-outline" viewBox="0 0 340 165" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M58 134 C24 134 10 112 18 88 C6 66 26 42 54 44 C66 16 112 10 138 28 C164 6 220 10 238 36 C268 24 304 42 304 72 C328 84 326 118 296 130 C282 148 246 150 226 138 C202 154 156 152 136 138 C110 152 72 148 58 134 Z" />
+                </svg>
+                <div class="bee-cloud-content">
+                  <div class="bee-cloud-pic" id="mainBeeCloudPicWrap"></div>
+                  <div class="bee-cloud-text">
+                    <div class="bee-cloud-tag" id="mainBeeCloudTag">ROW 01 · ROTATING</div>
+                    <p class="bee-cloud-quote" id="mainBeeCloudQuote"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="decks-stack-viewport" id="decksStackViewport">
             ${panelsHtml}
           </div>
@@ -328,6 +357,51 @@
     const sideDotEls = Array.from(dashboardMountEl.querySelectorAll('.side-ind-dot'));
     const sideFillEl = document.getElementById('sideIndFill');
     const sideArrowEl = document.getElementById('sideIndArrow');
+    const mainBeeCanvasEl = document.getElementById('mainBeeHoloCanvas');
+    const mainBeeHudLabelEl = document.getElementById('mainBeeHudLabel');
+    const mainBeeHoverHintEl = document.getElementById('mainBeeHoverHint');
+    const mainBeeCloudTagEl = document.getElementById('mainBeeCloudTag');
+    const mainBeeCloudQuoteEl = document.getElementById('mainBeeCloudQuote');
+    const mainBeeCloudPicEl = document.getElementById('mainBeeCloudPicWrap');
+
+    function syncMainBeeCloud(deckBooks, highlightBook) {
+      if (!deckBooks || deckBooks.length === 0) return;
+      const featured =
+        highlightBook ||
+        deckBooks.find((b) => b.images && b.images.length > 0) ||
+        deckBooks[0];
+      const names = deckBooks.map((b) => b.title).join(' · ');
+      if (mainBeeHudLabelEl) {
+        mainBeeHudLabelEl.innerHTML = `<strong>3D Bee Projector</strong> · Row ${pad2(activeDeckIndex + 1)} Rotating Above`;
+      }
+      if (mainBeeCloudTagEl) {
+        mainBeeCloudTagEl.textContent = highlightBook
+          ? `INSPECTING · ${highlightBook.title}`
+          : `ROW ${pad2(activeDeckIndex + 1)} · ${deckBooks.length} PROJECTS`;
+      }
+      if (mainBeeCloudQuoteEl) {
+        mainBeeCloudQuoteEl.textContent = highlightBook
+          ? `“Click now to open ${highlightBook.title} in full 3D view!”`
+          : `“Projecting ${names} on top — click any hologram!”`;
+      }
+      renderBeeCloudPic(mainBeeCloudPicEl, featured, 0);
+    }
+
+    if (mainBeeCanvasEl && window.MainBeeHoloDeck) {
+      window.MainBeeHoloDeck.mount(
+        mainBeeCanvasEl,
+        (bookId) => openBookDrawer(bookId),
+        (hoveredBook) => {
+          if (mainBeeHoverHintEl) {
+            mainBeeHoverHintEl.textContent = hoveredBook
+              ? `Click to open ${hoveredBook.title} ↗`
+              : 'Hover or click any rotating project above ↗';
+            mainBeeHoverHintEl.classList.toggle('is-active', Boolean(hoveredBook));
+          }
+          syncMainBeeCloud(decks[activeDeckIndex] || [], hoveredBook);
+        }
+      );
+    }
 
     function updateHintStatus(isLocked) {
       if (!scrollHintEl) return;
@@ -427,6 +501,11 @@
         const pct = ((activeDeckIndex + 1) / Math.max(totalDecks, 1)) * 100;
         sideFillEl.style.height = `${pct.toFixed(1)}%`;
       }
+      const activeDeckBooks = decks[activeDeckIndex] || [];
+      if (window.MainBeeHoloDeck) {
+        window.MainBeeHoloDeck.setProjects(activeDeckBooks);
+      }
+      syncMainBeeCloud(activeDeckBooks, null);
     }
 
     function getDeckScrollY(idx) {
@@ -806,6 +885,19 @@
     if (btn) btn.addEventListener('click', () => setActiveDock('books', false));
   }
 
+  function renderBeeCloudPic(picWrap, book, imgIndex, imgId) {
+    if (!picWrap || !book) return;
+    const imgs = book.images || [];
+    const activeImg = imgs[imgIndex || 0] || imgs[0];
+    if (activeImg) {
+      picWrap.style.background = '#0f172a';
+      picWrap.innerHTML = `<img ${imgId ? `id="${imgId}"` : ''} src="${activeImg.src}" alt="${activeImg.caption || book.title}" />`;
+    } else {
+      picWrap.style.background = `linear-gradient(135deg, ${book.coverBg} 0%, ${book.spineColor} 100%)`;
+      picWrap.innerHTML = `<div class="bee-cloud-pic-fallback">${book.category}<br/>${book.shelfLabel}</div>`;
+    }
+  }
+
   // Helper to update the Bumblebee's fluffy Thought Cloud (quote + picture inside the cloud)
   function updateBeeThoughtCloud(book, imgIndex) {
     const picWrap = document.getElementById('beeCloudPicWrap');
@@ -813,19 +905,9 @@
     const quoteEl = document.getElementById('beeCloudQuote');
     if (!picWrap || !tagEl || !quoteEl) return;
 
-    const imgs = book.images || [];
-    const activeImg = imgs[imgIndex || 0] || imgs[0];
-
     tagEl.textContent = `FLYING · ${book.title}`;
     quoteEl.textContent = `“By aerodynamics a bumblebee can’t fly — yet it builds ${book.title} & takes off anyway.”`;
-
-    if (activeImg) {
-      picWrap.style.background = '#0f172a';
-      picWrap.innerHTML = `<img id="beeCloudImg" src="${activeImg.src}" alt="${activeImg.caption || book.title}" />`;
-    } else {
-      picWrap.style.background = `linear-gradient(135deg, ${book.coverBg} 0%, ${book.spineColor} 100%)`;
-      picWrap.innerHTML = `<div class="bee-cloud-pic-fallback">${book.category}<br/>${book.shelfLabel}</div>`;
-    }
+    renderBeeCloudPic(picWrap, book, imgIndex, 'beeCloudImg');
   }
 
   // Project Showcase Drawer
